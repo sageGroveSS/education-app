@@ -1,11 +1,21 @@
 import type {
+  ActionFunctionArgs,
   HeadersFunction,
   LoaderFunctionArgs,
 } from "react-router";
 import { useEffect, useMemo, useRef } from "react";
-import { useLoaderData, useNavigate, useSearchParams } from "react-router";
+import {
+  Form,
+  useActionData,
+  useLoaderData,
+  useNavigate,
+  useNavigation,
+  useSearchParams,
+} from "react-router";
+import { OrderStatus } from "@prisma/client";
 import { authenticate } from "../shopify.server";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import prisma from "../db.server";
 
 const DEFAULT_PAGE_SIZE = 25;
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
@@ -35,6 +45,16 @@ type LoaderData = {
   };
   sort: SortParam;
 };
+
+type ActionData =
+  | {
+      ok: true;
+      orderName: string;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
 
 type ProductsQueryResponse = {
   data?: {
@@ -175,6 +195,57 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   } satisfies LoaderData;
 };
 
+const ORDER_STATUSES: OrderStatus[] = [
+  OrderStatus.PENDING,
+  OrderStatus.PROCESSING,
+  OrderStatus.COMPLETED,
+  OrderStatus.CANCELLED,
+];
+
+const randomOrderName = () => {
+  const suffix = Math.floor(1000 + Math.random() * 9000);
+  return `Order-${suffix}`;
+};
+
+const randomTotalAmount = () => {
+  return (Math.random() * 500 + 10).toFixed(2);
+};
+
+const randomOrderStatus = () => {
+  const index = Math.floor(Math.random() * ORDER_STATUSES.length);
+  return ORDER_STATUSES[index];
+};
+
+export const action = async ({ request }: ActionFunctionArgs) => {
+  await authenticate.admin(request);
+
+  try {
+    const createdOrder = await prisma.order.create({
+      data: {
+        name: randomOrderName(),
+        total_amount: randomTotalAmount(),
+        status: randomOrderStatus(),
+      },
+      select: {
+        name: true,
+      },
+    });
+
+    return {
+      ok: true,
+      orderName: createdOrder.name,
+    } satisfies ActionData;
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to create a random order",
+    } satisfies ActionData;
+  }
+};
+
 const withUpdatedParams = (
   currentParams: URLSearchParams,
   updates: Record<string, string | null>,
@@ -239,9 +310,12 @@ const getPageSizeHref = (
 
 export default function Index() {
   const { products, pageInfo, sort, pageSize } = useLoaderData<typeof loader>();
+  const actionData = useActionData<typeof action>();
+  const navigation = useNavigation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const tableRef = useRef<HTMLElement | null>(null);
+  const tableRef = useRef<any>(null);
+  const isCreatingOrder = navigation.state === "submitting";
   const nextHref = useMemo(
     () =>
       pageInfo.endCursor
@@ -339,6 +413,16 @@ export default function Index() {
                 ))}
               </s-menu>
             </div>
+
+            <Form method="post">
+              <s-button
+                type="submit"
+                variant="primary"
+                loading={isCreatingOrder ? true : undefined}
+              >
+                {isCreatingOrder ? "Creating order..." : "Create random order"}
+              </s-button>
+            </Form>
           </div>
 
           <div style={{ marginTop: "8px" }}>
@@ -346,6 +430,22 @@ export default function Index() {
               Current: {sort === PRICE_ASC ? "Low to high" : "High to low"}
             </s-text>
           </div>
+
+          {actionData?.ok ? (
+            <div style={{ marginTop: "8px" }}>
+              <s-banner tone="success">
+                Random order `{actionData.orderName}` created successfully.
+              </s-banner>
+            </div>
+          ) : null}
+
+          {actionData && !actionData.ok ? (
+            <div style={{ marginTop: "8px" }}>
+              <s-banner tone="critical">
+                Failed to create order: {actionData.error}
+              </s-banner>
+            </div>
+          ) : null}
         </div>
         <s-table
           ref={tableRef}
