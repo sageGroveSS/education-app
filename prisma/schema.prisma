@@ -41,12 +41,15 @@ enum OrderStatus {
 }
 
 model Order {
-  id           String      @id @default(cuid())
-  name         String
-  created_at   DateTime    @default(now())
-  total_amount Decimal     @db.Decimal(10, 2)
-  status       OrderStatus @default(PENDING)
+  id               String      @id @default(cuid())
+  shopify_order_id BigInt      @unique
+  shop             String
+  name             String
+  created_at       DateTime
+  total_amount     Decimal     @db.Decimal(10, 2)
+  status           OrderStatus @default(PENDING)
 
   @@index([status])
+  @@index([shop])
   @@map("Orders")
 }

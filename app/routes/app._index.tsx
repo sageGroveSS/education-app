@@ -217,12 +217,15 @@ const randomOrderStatus = () => {
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  await authenticate.admin(request);
+  const { session } = await authenticate.admin(request);
 
   try {
     const createdOrder = await prisma.order.create({
       data: {
+        shopify_order_id: BigInt(Date.now()),
+        shop: session.shop,
         name: randomOrderName(),
+        created_at: new Date(),
         total_amount: randomTotalAmount(),
         status: randomOrderStatus(),
       },
