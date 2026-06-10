@@ -1,0 +1,55 @@
+<div
+  class="education-api-block"
+  data-education-api-block
+  data-proxy-url="{{ shop.url }}/apps/education-app"
+  data-product-id="{{ product.id }}"
+>
+  <h3 class="education-api-block__heading">{{ block.settings.heading }}</h3>
+
+  <div class="education-api-block__controls">
+    <input
+      type="text"
+      class="education-api-block__input"
+      placeholder="{{ block.settings.input_placeholder }}"
+      aria-label="{{ block.settings.input_placeholder }}"
+    >
+    <button type="button" class="education-api-block__button">
+      {{ block.settings.button_label }}
+    </button>
+  </div>
+
+  <p class="education-api-block__result" data-result hidden></p>
+  <p class="education-api-block__error" data-error hidden></p>
+</div>
+
+{% schema %}
+{
+  "name": "Product API Block",
+  "target": "section",
+  "enabled_on": {
+    "templates": ["product"]
+  },
+  "javascript": "product-api-block.js",
+  "stylesheet": "product-api-block.css",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Custom product info"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Button label",
+      "default": "Get info"
+    },
+    {
+      "type": "text",
+      "id": "input_placeholder",
+      "label": "Input placeholder",
+      "default": "Enter text..."
+    }
+  ]
+}
+{% endschema %}

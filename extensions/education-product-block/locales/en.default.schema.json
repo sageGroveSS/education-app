@@ -1,0 +1,18 @@
+{
+  "blocks": {
+    "product_api_block": {
+      "name": "Product API Block",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "button_label": {
+          "label": "Button label"
+        },
+        "input_placeholder": {
+          "label": "Input placeholder"
+        }
+      }
+    }
+  }
+}
